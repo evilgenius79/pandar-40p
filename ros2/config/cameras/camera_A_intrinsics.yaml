@@ -1,0 +1,23 @@
+%YAML:1.0
+---
+image_width: 1600
+image_height: 1200
+camera_name: A
+model: standard_anchored
+note: "focal length anchored to a tape-measured PnP distance (936.6 mm); checkerboard frames fit distortion + principal point only"
+rms_px: 3.8124083175332463e-01
+camera_matrix: !!opencv-matrix
+   rows: 3
+   cols: 3
+   dt: d
+   data: [ 580., 0., 8.0704500055358608e+02, 0., 580.,
+       6.3338235532433475e+02, 0., 0., 1. ]
+distortion_coefficients: !!opencv-matrix
+   rows: 1
+   cols: 5
+   dt: d
+   data: [ 2.8359234058647261e-02, -4.3888593876610468e-02,
+       -1.4681749618950927e-03, 5.5616926377514151e-04,
+       8.5714596861117421e-03 ]
+square_mm_x: 3.7149999999999999e+01
+square_mm_y: 3.7649999999999999e+01

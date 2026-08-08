@@ -62,6 +62,12 @@ def main():
                     help="Laplacian variance gate on the board region")
     ap.add_argument("--target", type=int, default=35,
                     help="stop suggesting after this many frames")
+    ap.add_argument("--phase", choices=["area", "tilt"], default="area",
+                    help="area: fill the coverage grid (face-on ok). "
+                         "tilt: accept ONLY strongly tilted boards -- "
+                         "face-on frames cannot separate focal length "
+                         "from distance, and a set without tilts solves "
+                         "to a wildly wrong fx (seen: 1013 vs true ~580)")
     a = ap.parse_args()
 
     cols, rows = (int(v) for v in a.corners.lower().split("x"))
@@ -122,8 +128,22 @@ def main():
                      min(GRID - 1, int(c[0][0] / gray.shape[1] * GRID)))
                     for c in corners)
                 new = [c for c in cells if not covered[c]]
+                # perspective skew: how unequal opposite edges of the board
+                # are. Face-on ~0; a good tilted pose reads 0.15+.
+                cg = corners.reshape(rows, cols, 2)
+                import numpy as _np
+                top = _np.linalg.norm(cg[0, -1] - cg[0, 0])
+                bot = _np.linalg.norm(cg[-1, -1] - cg[-1, 0])
+                lef = _np.linalg.norm(cg[-1, 0] - cg[0, 0])
+                rig = _np.linalg.norm(cg[-1, -1] - cg[0, -1])
+                skew = (abs(top - bot) / max(top, bot)
+                        + abs(lef - rig) / max(lef, rig))
+                if a.phase == "tilt":
+                    new = ["tilt"] if skew > 0.15 else []
                 if sharp < a.min_sharp:
                     msg = f"board found, TOO BLURRY ({sharp:.0f}) — hold still"
+                elif a.phase == "tilt" and skew <= 0.15:
+                    msg = f"board found — TILT IT MORE (skew {skew:.2f}, need >0.15)"
                 elif not new and n_saved >= 10:
                     msg = "board found — area already covered, move it"
                 elif time.time() - last_save > 1.0:
