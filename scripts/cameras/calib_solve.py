@@ -2,7 +2,16 @@
 """Solve camera intrinsics from captured checkerboard frames.
 
     calib_solve.py ~/calib/A --square-mm 25.0
+    calib_solve.py ~/calib/A --square-mm-x 37.15 --square-mm-y 37.65
     calib_solve.py ~/calib/B --square-mm 25.0 --model fisheye
+
+Rectangular cells are supported ON PURPOSE: the wallpaper target measured
+14 5/8 in over 10 squares by 10 3/8 in over 7 -- cells 1.3 percent taller
+than wide. Fed as a single size that stretch is absorbed into fx/fy and
+biases the calibration; fed as two spacings it is modelled exactly. The
+9-corner direction always maps to the physical 10-square axis (9 != 6, so
+detection cannot mirror it), so the two spacings stay attached to the
+right axes no matter how the board is held.
 
 Reads the frames and manifest written by calib_capture.py, redetects the
 corners (from the saved grayscale, so the solve is reproducible from disk),
@@ -32,7 +41,11 @@ import numpy as np
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dir")
-    ap.add_argument("--square-mm", type=float, required=True)
+    ap.add_argument("--square-mm", type=float, default=None)
+    ap.add_argument("--square-mm-x", type=float, default=None,
+                    help="cell pitch along the 10-square (9-corner) axis")
+    ap.add_argument("--square-mm-y", type=float, default=None,
+                    help="cell pitch along the 7-square (6-corner) axis")
     ap.add_argument("--model", choices=["standard", "fisheye", "both"],
                     default="both")
     a = ap.parse_args()
@@ -47,9 +60,16 @@ def main():
     if len(frames) < 10:
         sys.exit(f"only {len(frames)} frames in {d}; capture more first")
 
+    if a.square_mm_x and a.square_mm_y:
+        sx, sy = a.square_mm_x, a.square_mm_y
+    elif a.square_mm:
+        sx = sy = a.square_mm
+    else:
+        sys.exit("give --square-mm, or --square-mm-x and --square-mm-y")
     objp = np.zeros((cols * rows, 3), np.float32)
     objp[:, :2] = np.mgrid[0:cols, 0:rows].T.reshape(-1, 2)
-    objp *= a.square_mm / 1000.0          # metres
+    objp[:, 0] *= sx / 1000.0             # metres, per-axis cell pitch
+    objp[:, 1] *= sy / 1000.0
 
     objpoints, imgpoints, used = [], [], []
     crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.01)
@@ -109,7 +129,8 @@ def main():
     fs.write("rms_px", rms)
     fs.write("camera_matrix", K)
     fs.write("distortion_coefficients", D)
-    fs.write("square_mm", a.square_mm)
+    fs.write("square_mm_x", sx)
+    fs.write("square_mm_y", sy)
     fs.write("frames_used", len(used))
     fs.release()
     print(f"wrote {out}")
