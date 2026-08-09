@@ -999,6 +999,24 @@ obvious from any config file.
   can. Temperatures are reported in both °F and °C in the JSON, but the
   **ROS topics stay Celsius** because `sensor_msgs/Temperature` is defined
   that way and changing it would break the contract silently.
+- **THE PRODUCT, stated by Matt 2026-08-09: "a 3D colored map that I can
+  easily browse through and be able to keep adding to."** Three
+  requirements, and the roadmap now serves them in order:
+  1. *Colored* — solved in principle: `scripts/postprocess/colorize.py`
+     projects camera color through the calibrated chain onto any
+     save_map.py export (trajectory from the new `save_traj.py`, run
+     automatically by run_test.sh). Color quality wants
+     `scripts/cameras/lock_exposure.sh` run before capture.
+  2. *Browsable* — colorized PLY opens in CloudCompare today. The real
+     answer for big/growing maps is **Potree** (web-based, streams
+     billions of points, phone-friendly) — not yet installed; evaluate
+     when the first real colorized map exists.
+  3. *Growable* — multi-session: new runs must land in the same frame as
+     the existing map. Interim: CloudCompare ICP alignment of each new
+     session onto the master cloud. Real answer: the offline chain
+     (GLIM multi-session / HBA) from next-step 9, plus RTK
+     georeferencing once the new antenna arrives, which gives every
+     session an absolute frame for free outdoors.
 - **Lidar stays primary for pose; cameras become primary for the model.**
   Matt raised whether cameras should lead instead. For *trajectory*, lidar
   ranges directly while stereo error grows with the square of distance,

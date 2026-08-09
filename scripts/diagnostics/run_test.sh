@@ -143,6 +143,7 @@ pkill -f fastlio_mapping 2>/dev/null
 pkill -f rviz2 2>/dev/null
 pkill -f rosbag2_player 2>/dev/null
 pkill -f save_map.py 2>/dev/null
+pkill -f save_traj.py 2>/dev/null
 sleep 2
 rm -f /dev/shm/fastrtps_* /dev/shm/sem.fastrtps_* 2>/dev/null
 echo "  done"
@@ -172,8 +173,15 @@ echo
 echo "----- starting map accumulator -----"
 python3 "$DIAG/save_map.py" "$VOXEL" "$PCD" > "$HOME/save_map.log" 2>&1 &
 SAVER_PID=$!
+# trajectory recorder: colorize.py needs the pose at every camera frame,
+# and the bag does not contain the trajectory -- it only exists during
+# replay. TUM format, quaternions straight from /Odometry (mat_out stores
+# Euler, whose convention has burned this project before).
+TRAJ="${PCD%.pcd}.tum"
+python3 "$DIAG/save_traj.py" "$TRAJ" > "$HOME/save_traj.log" 2>&1 &
+TRAJ_PID=$!
 sleep 2
-echo "  save_map.py running (pid $SAVER_PID)"
+echo "  save_map.py running (pid $SAVER_PID); save_traj.py -> $TRAJ"
 echo
 
 echo "----- playing bag (watch RViz; this runs in real time) -----"
@@ -186,6 +194,8 @@ echo "----- writing PCD -----"
 kill -INT "$SAVER_PID" 2>/dev/null
 wait "$SAVER_PID" 2>/dev/null
 SAVER_PID=""
+kill -INT "$TRAJ_PID" 2>/dev/null
+wait "$TRAJ_PID" 2>/dev/null
 tail -3 "$HOME/save_map.log" | sed 's/^/  /'
 echo
 

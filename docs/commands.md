@@ -316,7 +316,32 @@ degeneracy). Always run the tilt phase, and verify with a physical
 anchor: board face-on at a tape-measured distance, then check
 `solvePnP` recovers that distance. Full story in CLAUDE.md.
 
-## 11. RTK GNSS (LG290P + InCORS)
+## 11. Colorize a map
+
+The full chain: record with cameras (automatic), replay (`run_test.sh`
+now also writes `<map>.tum`, the trajectory), then:
+
+```bash
+python3 ~/pandar-40p/scripts/postprocess/colorize.py \
+    ~/map_run_<stamp>.pcd ~/map_run_<stamp>.tum ~/bags/run_<stamp>
+```
+
+Writes `<map>_color.ply` — real RGB, opens directly in CloudCompare (no
+Height Ramp step). Uncolored points (never seen by a camera) come out
+dark gray on purpose, so coverage gaps are visible.
+
+**Before recording a run intended for color, lock the cameras:**
+
+```bash
+~/pandar-40p/scripts/cameras/lock_exposure.sh        # lock both, current light
+~/pandar-40p/scripts/cameras/lock_exposure.sh auto   # back to auto, after
+```
+
+Auto-exposure paints brightness seams into the map — the two cameras
+choose different exposures and each drifts as the view changes. Settings
+do not survive unplug/reboot; lock right before recording.
+
+## 12. RTK GNSS (LG290P + InCORS)
 
 Credentials live in `~/.config/ntrip/incors.conf`, mode 600, **outside the
 repo** — this repo is public. Template: `scripts/gnss/incors.conf.example`.
@@ -359,7 +384,7 @@ as the rig, since two processes reading one tty split the byte stream.
 
 Full reference: `docs/rtk_gnss.md`.
 
-## 12. Git
+## 13. Git
 
 Push straight to `main` — no PRs or side branches unless asked.
 
@@ -367,7 +392,7 @@ Push straight to `main` — no PRs or side branches unless asked.
 cd ~/pandar-40p && git add -A && git commit -m "..." && git push origin main
 ```
 
-## 13. Remote access
+## 14. Remote access
 
 Not project-specific; here because it is used often. Kept out of the repo
 scripts on purpose — the helper lives at `~/.local/bin/claude-session.sh`.
