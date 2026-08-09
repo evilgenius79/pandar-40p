@@ -158,25 +158,36 @@ def main():
 
         Rwb, twb = slerp_pose(times, pos, quat, t)     # IMU pose
         Rc, tc = CAMS[cam]["R"], CAMS[cam]["t"]
-        # camera_init -> IMU -> lidar -> camera
-        p_imu = (xyz - twb) @ Rwb
-        p_lid = p_imu - T_IMU_LIDAR
-        p_cam = (p_lid - tc) @ Rc
-        infront = p_cam[:, 2] > 0.3
-        idx = np.where(infront)[0]
-        if not len(idx):
-            continue
-        uv, _ = cv2.projectPoints(p_cam[idx].astype(np.float64),
-                                  np.zeros(3), np.zeros(3),
-                                  CAMS[cam]["K"], CAMS[cam]["D"])
-        uv = uv.reshape(-1, 2)
-        inim = (uv[:, 0] >= 0) & (uv[:, 0] < w) & (uv[:, 1] >= 0) & (uv[:, 1] < h)
-        idx = idx[inim]; uv = uv[inim]; z = p_cam[idx, 2].astype(np.float32)
-        # z-buffer occlusion at half resolution
+        # Process the map in chunks: town-scale maps are tens of millions
+        # of points, and projectPoints on the whole array at float64
+        # spikes several GB per frame -- the first 22M-point run died as a
+        # silent OOM kill. Chunking bounds peak memory at ~constant.
+        CH = 4_000_000
         ds = 2
         zb = np.full((h//ds+1, w//ds+1), np.inf, np.float32)
+        cand_idx = []; cand_uv = []; cand_z = []
+        for c0 in range(0, len(xyz), CH):
+            sl = slice(c0, min(c0+CH, len(xyz)))
+            p_cam = ((xyz[sl] - twb) @ Rwb - T_IMU_LIDAR - tc) @ Rc
+            infront = p_cam[:, 2] > 0.3
+            idx = np.where(infront)[0]
+            if not len(idx):
+                continue
+            uv, _ = cv2.projectPoints(p_cam[idx].astype(np.float64),
+                                      np.zeros(3), np.zeros(3),
+                                      CAMS[cam]["K"], CAMS[cam]["D"])
+            uv = uv.reshape(-1, 2)
+            inim = (uv[:, 0] >= 0) & (uv[:, 0] < w) & (uv[:, 1] >= 0) & (uv[:, 1] < h)
+            idx = idx[inim]; uv = uv[inim]
+            z = p_cam[idx, 2].astype(np.float32)
+            ui = (uv[:, 0] / ds).astype(int); vi = (uv[:, 1] / ds).astype(int)
+            np.minimum.at(zb, (vi, ui), z)
+            cand_idx.append(idx + c0); cand_uv.append(uv); cand_z.append(z)
+        if not cand_idx:
+            continue
+        idx = np.concatenate(cand_idx); uv = np.concatenate(cand_uv)
+        z = np.concatenate(cand_z)
         ui = (uv[:, 0] / ds).astype(int); vi = (uv[:, 1] / ds).astype(int)
-        np.minimum.at(zb, (vi, ui), z)
         vis = z <= zb[vi, ui] + a.zbuf_margin
         idx = idx[vis]; uv = uv[vis]; z = z[vis]
         # closest-view-wins

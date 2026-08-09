@@ -353,7 +353,27 @@ Auto-exposure paints brightness seams into the map — the two cameras
 choose different exposures and each drifts as the view changes. Settings
 do not survive unplug/reboot; lock right before recording.
 
-## 12. Browse maps in a web browser (Potree)
+## 12. Export camera footage from a bag
+
+```bash
+# watchable video per camera
+python3 ~/pandar-40p/scripts/postprocess/bag_frames.py ~/bags/run_<stamp> video
+
+# one full-res still per second (browsable index of a walk)
+python3 ~/pandar-40p/scripts/postprocess/bag_frames.py ~/bags/run_<stamp> stills --every 1
+
+# EVERY frame in a time window, as untouched original sensor JPEGs
+python3 ~/pandar-40p/scripts/postprocess/bag_frames.py ~/bags/run_<stamp> window --from 45.2 --to 46.8 --cam A
+```
+
+Outputs land in `~/Videos/<bag>_<mode>/`, which is served at
+`http://100.117.193.108:8090/videos/` (the map server symlinks ~/Videos),
+so everything is phone-reachable over Tailscale. The elapsed clock matches
+the per-camera .avi, so "0:45 in the video" maps directly to `--from 45`.
+`window` mode writes the original bytes — the evidence-grade copies.
+The bag stays the original record; never delete one that matters legally.
+
+## 13. Browse maps in a web browser (Potree)
 
 ```bash
 # convert a colorized map and add it to the gallery
@@ -375,7 +395,7 @@ laptop. Note GitHub caps single files at 100 MB, which town-scale octrees
 will exceed; Cloudflare Pages/R2 free tier is the fit at that size.
 (Tailscale Funnel remains the zero-setup option for temporary shares.)
 
-## 13. RTK GNSS (LG290P + InCORS)
+## 14. RTK GNSS (LG290P + InCORS)
 
 Credentials live in `~/.config/ntrip/incors.conf`, mode 600, **outside the
 repo** — this repo is public. Template: `scripts/gnss/incors.conf.example`.
@@ -418,7 +438,7 @@ as the rig, since two processes reading one tty split the byte stream.
 
 Full reference: `docs/rtk_gnss.md`.
 
-## 14. Git
+## 15. Git
 
 Push straight to `main` — no PRs or side branches unless asked.
 
@@ -426,7 +446,7 @@ Push straight to `main` — no PRs or side branches unless asked.
 cd ~/pandar-40p && git add -A && git commit -m "..." && git push origin main
 ```
 
-## 15. Remote access
+## 16. Remote access
 
 Not project-specific; here because it is used often. Kept out of the repo
 scripts on purpose — the helper lives at `~/.local/bin/claude-session.sh`.

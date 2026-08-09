@@ -1005,6 +1005,13 @@ obvious from any config file.
   can. Temperatures are reported in both °F and °C in the JSON, but the
   **ROS topics stay Celsius** because `sensor_msgs/Temperature` is defined
   that way and changing it would break the contract silently.
+- **Lens covers are BANNED on the camera boards** (2026-08-09): each
+  board meters exposure across BOTH its lenses, so covering the unused one
+  makes the ISP overexpose the live one. Covering cost camera B an entire
+  outdoor run (mean pixel 250 — clipped white, unrecoverable). Uncovered,
+  the unused lens costs only bytes, which compress away. Corollary: after
+  ANY change near the cameras, glance at actual frames, not just topic
+  rates — a blown camera publishes at a healthy 15 Hz.
 - **THE PRODUCT, stated by Matt 2026-08-09: "a 3D colored map that I can
   easily browse through and be able to keep adding to."** Three
   requirements, and the roadmap now serves them in order:
