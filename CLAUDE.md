@@ -364,7 +364,13 @@ this file is the handoff. Read it fully before making changes.
   control instead of a Desktop copy that silently drifts.
   `~/Desktop/rig_launch_v2.py` is kept as an identical copy for muscle
   memory.
-- Recording protocol: hold dead still 3–5 s at start (gravity/bias init).
+- Recording protocol: **use `scripts/capture/record.sh`** (preflight-gated
+  record:=true — checks all four sensors are attached at that moment and
+  refuses otherwise; born of the 2026-08-09 zero-GPS runs, where a USB
+  replug between the sensor check and recording silently dropped the
+  GNSS, and a node dying inside ros2 launch is silent). Hold dead still
+  3–5 s at start (gravity/bias init). **Any physical touch to the rig
+  invalidates every earlier sensor check.**
 - **Thermal monitoring, added 2026-08-01.** Both temperatures now record
   into every bag: `/imu/temperature` at 1 Hz and `/lidar/temperature` at
   0.2 Hz. The IMU's reading was already being sent in every packet by the

@@ -25,10 +25,21 @@ contains no `0xAA` sync byte, so the bridge published nothing and looked
 merely idle.
 
 ```bash
-ros2 launch ~/pandar-40p/launch/rig.launch.py record:=true
+~/pandar-40p/scripts/capture/record.sh
 ```
 
-Run it from the **repo** path. `~/Desktop/rig_launch_v2.py` is an identical
+This is `record:=true` behind a **hard preflight gate**: it verifies the
+lidar, XIAO, GNSS and both cameras are actually attached at that moment,
+plus disk headroom, and refuses to record otherwise (`--force` to
+override). Born 2026-08-09, when a USB replug between "all sensors
+verified" and "record" silently killed the GNSS and two outdoor runs
+captured zero GPS — a node dying inside `ros2 launch` is silent. Any
+physical touch to the rig invalidates all earlier checks; the gate makes
+re-checking automatic.
+
+The underlying launch is unchanged if you need it bare:
+`ros2 launch ~/pandar-40p/launch/rig.launch.py record:=true` — run from
+the **repo** path. `~/Desktop/rig_launch_v2.py` is an identical
 copy that older notes referenced and it still works, but the repo file is
 the one under version control — and as of 2026-08-06 every node it spawns
 comes from the repo too, so there is only one file to edit.
