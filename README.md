@@ -26,6 +26,9 @@ dense colorized point clouds, meshes, and Gaussian splats.
 ![Inside the Pandar40P: the 40-channel fiber loom](docs/teardown/img/01_fiber_loom.jpg)
 *Unit #1 gave its life for science — full teardown with photos in [docs/teardown/](docs/teardown/README.md).*
 
+![Lidar scan projected through the calibrated extrinsics onto camera A](docs/img/koide_overlay_camA.jpg)
+*Camera↔lidar calibration, verified visually: the lidar's intensity returns projected onto camera A's view — the scan stripe steps precisely at the doorway and lands on the far room's geometry.*
+
 ## System overview
 
 ```
@@ -123,7 +126,7 @@ python3 scripts/diagnostics/save_map.py 0.02 ~/map.pcd
 - [x] Camera aim (measured: 30.1°/31.6° splay, ~13° pitch) → panel bond → witness marks
 - [x] Camera intrinsics at recording resolution — A 580 px/108.1°, B 593 px/106.9° ([ros2/config/cameras/](ros2/config/cameras/))
 - [x] Cameras record into every bag — `/camera_{a,b}/image_raw/compressed` at 14.9 Hz
-- [ ] Koide camera↔lidar extrinsic calibration (needs one feature-rich bag)
+- [x] **Camera↔lidar extrinsics — the rig is calibrated end to end** (A via Koide NID, B via dual-PnP checkerboard chaining after NID failed on blank walls; rotations ~2–3°, translations approximate)
 - [ ] Battery monitor wiring (INA226 + ESP32-C6 — firmware built and flashed, awaiting the shunt)
 - [ ] PTP time sync, revert to sensor timestamps — **deferred**: no PTP hardware on any interface here, and it buys ~0.4 mm against 1,277 mm of measured drift
 - [ ] Offline chain: GLIM → HBA → dynamic removal → colorize

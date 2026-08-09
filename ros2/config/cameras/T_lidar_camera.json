@@ -1,0 +1,82 @@
+{
+ "frame": "T_lidar_camera: camera pose in the LIDAR frame; p_lidar = R*p_cam + t",
+ "date": "2026-08-09",
+ "bag": "run_20260809_123905",
+ "cross_checks": {
+  "axes_angle_deg": 64.9,
+  "physical_splay_deg": "~62 (aim measurement 30.1+31.6 +/- ~2)",
+  "board_test_A": "cluster consistent by construction",
+  "board_test_B_cm": 11
+ },
+ "limits": "rotation good to ~2-3 deg. TRANSLATION IS APPROXIMATE (+/-10-20 cm): single-board PnP at 2.7 m and NID both constrain it weakly. Refine against colorization quality if it matters.",
+ "cameras": {
+  "A": {
+   "xyz_qxyzw": [
+    -0.124522,
+    -0.048003,
+    0.013005,
+    -0.514542,
+    0.469213,
+    -0.496411,
+    0.518326
+   ],
+   "matrix_R_rows": [
+    [
+     0.06683,
+     0.031745,
+     0.997259
+    ],
+    [
+     -0.997465,
+     -0.022355,
+     0.067555
+    ],
+    [
+     0.024439,
+     -0.999246,
+     0.030171
+    ]
+   ],
+   "t_m": [
+    -0.1245,
+    -0.048,
+    0.013
+   ],
+   "method": "Koide NID from manual initial guess; verified by projection overlay (doorway depth steps) and board-cluster consistency"
+  },
+  "B": {
+   "xyz_qxyzw": [
+    -0.381998,
+    0.181356,
+    0.001116,
+    -0.186276,
+    0.602979,
+    -0.756112,
+    0.173239
+   ],
+   "matrix_R_rows": [
+    [
+     -0.870579,
+     0.037336,
+     0.490611
+    ],
+    [
+     -0.486618,
+     -0.212808,
+     -0.847299
+    ],
+    [
+     0.072771,
+     -0.97638,
+     0.203435
+    ]
+   ],
+   "t_m": [
+    -0.382,
+    0.1814,
+    0.0011
+   ],
+   "method": "dual-PnP chain: both cameras PnP the same physical checkerboard, T_lidar_B = T_lidar_A * T_A_B. NID polish REJECTED: it degraded the independent board test from 11 cm to 32 cm (blank-wall scene starves the intensity metric)"
+  }
+ }
+}
