@@ -147,9 +147,9 @@ class RigStatus(Node):
                 "imu_age_s": _r(self.r_imu.age()),
                 "lidar_age_s": _r(self.r_lidar.age()),
                 "disk_free_gb": round(du.free / 1e9, 1),
-                # 37.6 MB/s measured = 135 GB/h, so free space converts
-                # directly into remaining recording time.
-                "record_hours_left": round(du.free / 1e9 / 135.0, 1),
+                # lidar 37.6 MB/s + both cameras ~8 MB/s (measured from a
+                # 54 s bag, 2026-08-08) = ~165 GB/h with cameras recording.
+                "record_hours_left": round(du.free / 1e9 / 165.0, 1),
                 "recording": rec,
                 "uptime_s": int(time.time() - STATE["started"]),
             })

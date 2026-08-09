@@ -39,6 +39,7 @@ BRIDGE_SCRIPT = f"{REPO}/ros2/imu_bridge_node/imu_bridge_node.py"
 LIDAR_TEMP = f"{REPO}/ros2/lidar_temp_node/lidar_temp_node.py"
 RIG_STATUS = f"{REPO}/ros2/rig_status_node/rig_status_node.py"
 GNSS_NODE = f"{REPO}/ros2/gnss_node/gnss_node.py"
+CAMERA_NODE = f"{REPO}/ros2/camera_node/camera_node.py"
 
 # "auto" makes the bridge resolve the XIAO by USB identity via
 # /dev/serial/by-id/. It used to be "/dev/ttyACM0", which broke the moment
@@ -54,9 +55,14 @@ BRIDGE_PORT = "auto"
 # /gps/rtk_quality carries the raw GGA fix quality, which NavSatStatus
 # cannot represent (it has no RTK value, so fixed and float both flatten to
 # GBAS). Without it a bag cannot tell centimetres from metres.
+# Camera topics are full-frame MJPEG pass-through (both lenses; keeper
+# crop happens at use time). ~12-24 MB/s for the pair on top of the
+# lidar's 37.6 -- disk was measured at 1000+.
 RECORD_TOPICS = ["/lidar_points", "/imu/data_raw",
                  "/gps/fix", "/gps/rtk_quality",
-                 "/imu/temperature", "/lidar/temperature"]
+                 "/imu/temperature", "/lidar/temperature",
+                 "/camera_a/image_raw/compressed",
+                 "/camera_b/image_raw/compressed"]
 
 
 def generate_launch_description():
@@ -83,12 +89,17 @@ def generate_launch_description():
         cmd=["python3", RIG_STATUS],
         name="rig_status", output="log")
 
-    # GNSS. Replaces the M10-via-XIAO path, removed 2026-08-06. Without this
-    # node /gps/fix has no publisher at all. It does NOT stream RTK
-    # corrections -- run scripts/gnss/ntrip_rover.py alongside for that.
+    # GNSS. Replaces the M10-via-XIAO path, removed 2026-08-06. NTRIP runs
+    # INSIDE this node (corrections start with everything else); with no
+    # ~/.config/ntrip/incors.conf or no internet it degrades to autonomous
+    # with a warning rather than failing.
     gnss = ExecuteProcess(
         cmd=["python3", GNSS_NODE],
         name="gnss", output="log")
+
+    cameras = ExecuteProcess(
+        cmd=["python3", CAMERA_NODE],
+        name="cameras", output="log")
 
     bag_path = os.path.join(BAG_DIR,
                             datetime.now().strftime("run_%Y%m%d_%H%M%S"))
@@ -98,4 +109,4 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration("record")))
 
     return LaunchDescription(
-        [record_arg, lidar, bridge, gnss, lidar_temp, rig_status, record])
+        [record_arg, lidar, bridge, gnss, cameras, lidar_temp, rig_status, record])
