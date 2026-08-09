@@ -111,6 +111,10 @@ def main():
     ap.add_argument("--stride", type=int, default=5,
                     help="use every Nth camera frame (5 -> ~3 Hz)")
     ap.add_argument("--zbuf-margin", type=float, default=0.12)
+    ap.add_argument("--no-level", action="store_true",
+                    help="keep camera_init orientation (default: gravity-level "
+                         "the output like floorplan.py, so viewers show the "
+                         "floor down instead of the rig's 45-degree tilt)")
     a = ap.parse_args()
     out = a.out or os.path.splitext(a.map_pcd)[0] + "_color.ply"
 
@@ -188,6 +192,19 @@ def main():
     print(f"colored {got.sum()}/{len(xyz)} points ({100*got.mean():.1f}%) "
           f"from {used} frames")
     rgb[~got] = 60                                     # visible gray, not black
+
+    if not a.no_level:
+        # same gravity levelling floorplan.py applies, so the web viewer and
+        # CloudCompare open the map floor-down instead of tilted 45 degrees
+        sys.path.insert(0, f"{REPO}/scripts/diagnostics")
+        try:
+            from floorplan import gravity_from_log, rotation_bringing_to_down
+            g = gravity_from_log(os.path.expanduser(
+                "~/ros2_ws/src/FAST_LIO/Log/mat_out.txt"))
+            xyz = xyz @ rotation_bringing_to_down(g).T
+            print("gravity-levelled output (--no-level to keep camera_init)")
+        except Exception as exc:                       # noqa: BLE001
+            print(f"levelling skipped ({exc}); output stays in camera_init")
 
     with open(out, "wb") as f:
         f.write((f"ply\nformat binary_little_endian 1.0\n"

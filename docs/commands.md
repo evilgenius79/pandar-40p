@@ -326,9 +326,10 @@ python3 ~/pandar-40p/scripts/postprocess/colorize.py \
     ~/map_run_<stamp>.pcd ~/map_run_<stamp>.tum ~/bags/run_<stamp>
 ```
 
-Writes `<map>_color.ply` — real RGB, opens directly in CloudCompare (no
-Height Ramp step). Uncolored points (never seen by a camera) come out
-dark gray on purpose, so coverage gaps are visible.
+Writes `<map>_color.ply` — real RGB, **gravity-levelled** (floor down;
+`--no-level` keeps camera_init), opens directly in CloudCompare. Uncolored
+points (never seen by a camera) come out dark gray on purpose, so coverage
+gaps are visible.
 
 **Before recording a run intended for color, lock the cameras:**
 
@@ -356,11 +357,12 @@ Then browse **http://100.117.193.108:8090** from any device on the
 tailnet — full 3D navigation, works on a phone. Potree streams the octree
 so it scales to billions of points; the whole-town map will be fine.
 
-**To let the public view it**: enable Tailscale Funnel once (run
-`sudo tailscale funnel --bg 8090` and follow the printed enable link) —
-that gives a real public HTTPS URL served from this laptop, no hosting
-bill. The laptop must be on. For an always-up copy, push one map's folder
-to any static host (GitHub Pages etc.).
+**Public hosting — Matt's call 2026-08-09: not served from the laptop.**
+Each converted map is a self-contained static folder (playroom: 65 MB) —
+push it to GitHub Pages / Cloudflare Pages and it is up forever with no
+laptop. Note GitHub caps single files at 100 MB, which town-scale octrees
+will exceed; Cloudflare Pages/R2 free tier is the fit at that size.
+(Tailscale Funnel remains the zero-setup option for temporary shares.)
 
 ## 13. RTK GNSS (LG290P + InCORS)
 
