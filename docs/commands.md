@@ -290,8 +290,31 @@ python3 ~/pandar-40p/scripts/cameras/aim_server.py
 
 Runs 2560x720@30 for aiming; `--full-res` switches to 3200x1200@15, the
 recording configuration. Do not run it while recording a bag — same USB
-2.0 budget. Aim targets: ±30–35° splay, 10–15° up-pitch, one lens per
-board (the L/R labels mark the halves; pick the keeper per board).
+2.0 budget. Aim was set and measured 2026-08-07/08: A 30.1° / B 31.6°
+splay, ~13° pitch. Keepers: **A→left lens, B→right lens.**
+
+**Cameras record automatically** — `rig.launch.py` starts
+`ros2/camera_node/`, publishing `/camera_{a,b}/image_raw/compressed`
+(full dual-lens MJPEG, crop at use time). With cameras, recording runs
+~165 GB/h.
+
+**Intrinsics** (done 2026-08-08, results in `ros2/config/cameras/`) —
+to redo after any lens/module change:
+
+```bash
+# capture: phone view on :8082, auto-saves detected boards
+python3 ~/pandar-40p/scripts/cameras/calib_capture.py --camera A
+python3 ~/pandar-40p/scripts/cameras/calib_capture.py --camera A --phase tilt
+# solve (cells measured 37.15 x 37.65 mm on the wallpaper target)
+python3 ~/pandar-40p/scripts/cameras/calib_solve.py ~/calib/A \
+    --square-mm-x 37.15 --square-mm-y 37.65
+```
+
+**Trap, learned the hard way:** a face-on-heavy capture set solves with
+excellent RMS to a *wrong* focal length (fx 689 vs true 580 — pose
+degeneracy). Always run the tilt phase, and verify with a physical
+anchor: board face-on at a tape-measured distance, then check
+`solvePnP` recovers that distance. Full story in CLAUDE.md.
 
 ## 11. RTK GNSS (LG290P + InCORS)
 

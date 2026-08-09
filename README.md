@@ -89,13 +89,15 @@ python3 scripts/diagnostics/save_map.py 0.02 ~/map.pcd
 | `patches/`               | FAST-LIO2 source patches for the Hesai driver's point format     |
 | `scripts/network/`       | NIC setup, PTP master, lidar discovery                           |
 | `scripts/gnss/`          | LG290P probe/query + NTRIP rover client, udev rules             |
+| `scripts/cameras/`       | phone-guided aiming view + checkerboard capture/solve            |
 | `scripts/capture/`       | rosbag2 recording helpers                                        |
 | `scripts/diagnostics/`   | rclpy topic-inspection tools + PCD export (the `ros2` CLI is unreliable on the rig laptop) |
 | `scripts/postprocess/`   | offline pipeline notes/stubs (GLIM → HBA → cleanup)              |
 | `firmware/imu_bridge/`   | XIAO ESP32-S3 + ICM-42688-P USB timestamping bridge (PlatformIO) |
 | `firmware/battery_monitor/` | ESP32-C6 + INA226 pack monitor with a hardware low-voltage ALERT |
 | `ros2/imu_bridge_node/`  | laptop-side serial→`sensor_msgs/Imu` publisher                   |
-| `ros2/gnss_node/`        | LG290P → `/gps/fix` + `/gps/rtk_quality`                          |
+| `ros2/gnss_node/`        | LG290P → `/gps/fix` + `/gps/rtk_quality` (NTRIP runs inside)     |
+| `ros2/camera_node/`      | both cameras → CompressedImage topics, zero-re-encode MJPEG      |
 | `ros2/lidar_temp_node/`  | polls the lidar console for die temperature → `/lidar/temperature` |
 | `ros2/rig_status_node/`  | aggregates all rig state and serves it as JSON on :8080          |
 | `ros2/config/`           | Hesai driver + FAST-LIO2 configs, `ptp4l` master config          |
@@ -118,7 +120,10 @@ python3 scripts/diagnostics/save_map.py 0.02 ~/map.pcd
 - [x] IMU noise characterization — 8.58 h static capture; every axis beats the datasheet on white noise. `allan_variance_ros` is ROS 1 only, so `scripts/diagnostics/allan.py` does it directly from the `.db3`
 - [x] **First outdoor capture with loop closure** — 234 m sidewalk loop, **0.55 % drift**, frame accounting held at 99.8 %
 - [x] Thermal + status monitoring — `/imu/temperature`, `/lidar/temperature`, and a JSON status endpoint on :8080
-- [ ] Camera aim → panel bond → intrinsics → lidar-camera calibration *(bandwidth cleared: both cameras sustain 3200×1200 at 15 fps with no effect on IMU timing)*
+- [x] Camera aim (measured: 30.1°/31.6° splay, ~13° pitch) → panel bond → witness marks
+- [x] Camera intrinsics at recording resolution — A 580 px/108.1°, B 593 px/106.9° ([ros2/config/cameras/](ros2/config/cameras/))
+- [x] Cameras record into every bag — `/camera_{a,b}/image_raw/compressed` at 14.9 Hz
+- [ ] Koide camera↔lidar extrinsic calibration (needs one feature-rich bag)
 - [ ] Battery monitor wiring (INA226 + ESP32-C6 — firmware built and flashed, awaiting the shunt)
 - [ ] PTP time sync, revert to sensor timestamps — **deferred**: no PTP hardware on any interface here, and it buys ~0.4 mm against 1,277 mm of measured drift
 - [ ] Offline chain: GLIM → HBA → dynamic removal → colorize
