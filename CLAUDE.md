@@ -1007,10 +1007,14 @@ obvious from any config file.
      save_map.py export (trajectory from the new `save_traj.py`, run
      automatically by run_test.sh). Color quality wants
      `scripts/cameras/lock_exposure.sh` run before capture.
-  2. *Browsable* — colorized PLY opens in CloudCompare today. The real
-     answer for big/growing maps is **Potree** (web-based, streams
-     billions of points, phone-friendly) — not yet installed; evaluate
-     when the first real colorized map exists.
+  2. *Browsable* — **DONE 2026-08-09: Potree is live.** PotreeConverter
+     built at `~/PotreeConverter/build/`; `ply2las.py` bridges our PLYs
+     (trims stray outliers — lone reflection points 40 m out otherwise
+     wreck the octree root); `serve_maps.sh` serves a gallery of all
+     converted maps on **:8090** over the tailnet, phone-friendly.
+     Public access: `sudo tailscale funnel --bg 8090` (one-time tailnet
+     enable via the link it prints) — public HTTPS from the laptop, no
+     hosting bill; or push a map folder to any static host for always-up.
   3. *Growable* — multi-session: new runs must land in the same frame as
      the existing map. Interim: CloudCompare ICP alignment of each new
      session onto the master cloud. Real answer: the offline chain

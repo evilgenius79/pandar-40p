@@ -341,7 +341,28 @@ Auto-exposure paints brightness seams into the map — the two cameras
 choose different exposures and each drifts as the view changes. Settings
 do not survive unplug/reboot; lock right before recording.
 
-## 12. RTK GNSS (LG290P + InCORS)
+## 12. Browse maps in a web browser (Potree)
+
+```bash
+# convert a colorized map and add it to the gallery
+python3 ~/pandar-40p/scripts/postprocess/ply2las.py ~/map_<stamp>_color.ply /tmp/m.las
+~/PotreeConverter/build/PotreeConverter /tmp/m.las -o ~/potree_maps/<name> --generate-page <name>
+
+# serve the gallery (regenerates the index on start)
+~/pandar-40p/scripts/postprocess/serve_maps.sh
+```
+
+Then browse **http://100.117.193.108:8090** from any device on the
+tailnet — full 3D navigation, works on a phone. Potree streams the octree
+so it scales to billions of points; the whole-town map will be fine.
+
+**To let the public view it**: enable Tailscale Funnel once (run
+`sudo tailscale funnel --bg 8090` and follow the printed enable link) —
+that gives a real public HTTPS URL served from this laptop, no hosting
+bill. The laptop must be on. For an always-up copy, push one map's folder
+to any static host (GitHub Pages etc.).
+
+## 13. RTK GNSS (LG290P + InCORS)
 
 Credentials live in `~/.config/ntrip/incors.conf`, mode 600, **outside the
 repo** — this repo is public. Template: `scripts/gnss/incors.conf.example`.
@@ -384,7 +405,7 @@ as the rig, since two processes reading one tty split the byte stream.
 
 Full reference: `docs/rtk_gnss.md`.
 
-## 13. Git
+## 14. Git
 
 Push straight to `main` — no PRs or side branches unless asked.
 
@@ -392,7 +413,7 @@ Push straight to `main` — no PRs or side branches unless asked.
 cd ~/pandar-40p && git add -A && git commit -m "..." && git push origin main
 ```
 
-## 14. Remote access
+## 15. Remote access
 
 Not project-specific; here because it is used often. Kept out of the repo
 scripts on purpose — the helper lives at `~/.local/bin/claude-session.sh`.
