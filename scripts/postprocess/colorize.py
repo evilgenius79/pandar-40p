@@ -111,6 +111,11 @@ def main():
     ap.add_argument("--stride", type=int, default=5,
                     help="use every Nth camera frame (5 -> ~3 Hz)")
     ap.add_argument("--zbuf-margin", type=float, default=0.12)
+    ap.add_argument("--cams", default="AB",
+                    help="which cameras to color from (e.g. A). Exists "
+                         "because a blown-out camera paints its damage into "
+                         "the map -- camera B's covered-lens overexposure on "
+                         "2026-08-09 painted its whole side clipped white.")
     ap.add_argument("--no-level", action="store_true",
                     help="keep camera_init orientation (default: gravity-level "
                          "the output like floorplan.py, so viewers show the "
@@ -118,6 +123,8 @@ def main():
     a = ap.parse_args()
     out = a.out or os.path.splitext(a.map_pcd)[0] + "_color.ply"
 
+    for c in [k for k in list(CAMS) if k not in a.cams.upper()]:
+        del CAMS[c]
     calib = json.load(open(f"{REPO}/ros2/config/cameras/T_lidar_camera.json"))
     for c in CAMS:
         R, t = T_from(calib["cameras"][c]["xyz_qxyzw"])
