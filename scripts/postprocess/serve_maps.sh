@@ -30,6 +30,9 @@ mkdir -p "$ROOT"
   echo "<title>rig maps</title><style>body{font:18px system-ui;background:#111;color:#ddd;padding:2em}a{color:#7cf;display:block;padding:.5em 0;font-size:1.3em}</style></head><body><h1>Pandar40P rig — maps</h1>"
   for d in "$ROOT"/*/; do
     n=$(basename "$d")
+    if [ "$n" = "videos" ]; then
+      echo "<a href='/videos/'>videos &amp; stills</a>"; continue
+    fi
     page=$(ls "$d"/*.html 2>/dev/null | head -1)
     [ -n "$page" ] && echo "<a href='/$n/$(basename "$page")'>$n</a>"
   done
