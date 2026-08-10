@@ -60,3 +60,26 @@ for d in $DEVS; do
 done
 echo
 echo "Both cameras locked identically. Run 'lock_exposure.sh auto' when done."
+
+# --- verification: grab a frame from each camera and check the keeper
+# half's brightness. 2026-08-09's outdoor run recorded for 40 minutes with
+# both cameras locked hot (means 184-250, clipped white, unrecoverable)
+# and nothing noticed until processing. Sanity range: mean 90-170.
+echo
+echo "verifying locked exposure with real frames..."
+python3 - <<'PYEOF'
+import subprocess, numpy as np, cv2
+for cam,dev,half in (("A","/dev/video2","L"),("B","/dev/video4","R")):
+    raw=subprocess.run(["v4l2-ctl","-d",dev,
+        "--set-fmt-video=width=3200,height=1200,pixelformat=MJPG",
+        "--stream-mmap=4","--stream-count=6","--stream-to=-"],
+        capture_output=True,timeout=20).stdout
+    e=raw.rfind(b"\xff\xd9"); s=raw.rfind(b"\xff\xd8",0,e)
+    img=cv2.imdecode(np.frombuffer(raw[s:e+2],np.uint8),cv2.IMREAD_COLOR)
+    w=img.shape[1]//2
+    keep=img[:,:w] if half=="L" else img[:,w:]
+    m=keep.mean()
+    verdict="OK" if 90<=m<=170 else ("TOO BRIGHT - will clip, redo with covers OFF" if m>170 else "TOO DARK")
+    print(f"  cam {cam} keeper mean {m:.0f}  ->  {verdict}")
+PYEOF
+echo "(90-170 is healthy; outside that, fix and re-run before recording)"
