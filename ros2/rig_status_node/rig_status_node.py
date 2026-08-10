@@ -136,6 +136,23 @@ class RigStatus(Node):
             self.put("gps_lat", round(m.latitude, 7))
             self.put("gps_lon", round(m.longitude, 7))
 
+    @staticmethod
+    def battery():
+        """Laptop battery: percent and whether the charger is attached.
+
+        Exists because 2026-08-09's colour processing died 3 hours in when
+        the charger came unplugged -- a phone glance at the status page
+        would have caught 'on battery, draining' long before shutdown."""
+        out = {}
+        try:
+            with open("/sys/class/power_supply/BAT1/capacity") as fh:
+                out["laptop_battery_pct"] = int(fh.read().strip())
+            with open("/sys/class/power_supply/ADP1/online") as fh:
+                out["laptop_on_ac"] = fh.read().strip() == "1"
+        except OSError:
+            pass
+        return out
+
     def tick(self):
         du = shutil.disk_usage(os.path.expanduser("~"))
         rec = self.recording()
@@ -152,6 +169,7 @@ class RigStatus(Node):
                 "record_hours_left": round(du.free / 1e9 / 165.0, 1),
                 "recording": rec,
                 "uptime_s": int(time.time() - STATE["started"]),
+                **self.battery(),
             })
 
     @staticmethod
