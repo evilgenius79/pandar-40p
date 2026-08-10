@@ -40,5 +40,8 @@ mkdir -p "$ROOT"
 } > "$ROOT/index.html"
 
 echo "maps gallery: http://100.117.193.108:8090"
-cd "$ROOT"
-exec python3 -m http.server 8090 --bind 0.0.0.0
+# NOT python -m http.server: it ignores Range headers, and Potree reads its
+# octree via thousands of ranged requests -- each would download the whole
+# octree.bin (562 MB for the street map). serve_maps_http.py is the same
+# thing plus single-range support.
+exec python3 "$HOME/pandar-40p/scripts/postprocess/serve_maps_http.py" "$ROOT" 8090
