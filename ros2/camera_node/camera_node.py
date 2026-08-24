@@ -28,12 +28,14 @@ Timestamps are host receive time, consistent with the rest of the rig
 There is no hardware trigger on these cameras, so ~15 fps arrival jitter
 is the floor regardless; at 0.93 m/s that is millimetres.
 
-EXPOSURE IS DELIBERATELY LEFT ON AUTO for now. The build guide calls for
-locked exposure per run before colorization is trusted -- auto-exposure
-flicker shows up as brightness seams in the coloured map. When that step
-comes, lock it here (v4l2 auto_exposure=1 + exposure_time_absolute), do
-NOT lock it at the driver default blindly: the right value depends on
-the light that day.
+THIS NODE NEVER TOUCHES EXPOSURE. Locking is a per-run decision made in
+the light of that day: run scripts/cameras/lock_exposure.sh right before
+a color run (it locks both cameras identically, then verifies with a real
+frame and prints an OK / TOO BRIGHT verdict), and lock_exposure.sh auto
+afterwards. Auto-exposure flicker shows up as brightness seams in the
+coloured map; a blind lock at the wrong value is worse (2026-08-09 burned
+a whole run clipped white). Keeping the controls out of this node means a
+lock survives node restarts and a restart never silently unlocks.
 
 A missing camera is a warning, not a failure -- the rig must still record
 lidar-only bags with a camera unplugged.

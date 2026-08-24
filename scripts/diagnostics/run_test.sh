@@ -51,8 +51,10 @@ fi
 
 MAPPER_PID=""
 SAVER_PID=""
+TRAJ_PID=""
 cleanup() {
     [ -n "$SAVER_PID" ] && kill -INT "$SAVER_PID" 2>/dev/null
+    [ -n "$TRAJ_PID" ] && kill -INT "$TRAJ_PID" 2>/dev/null
     [ -n "$MAPPER_PID" ] && kill -INT "$MAPPER_PID" 2>/dev/null
 }
 trap cleanup EXIT INT TERM
@@ -196,6 +198,7 @@ wait "$SAVER_PID" 2>/dev/null
 SAVER_PID=""
 kill -INT "$TRAJ_PID" 2>/dev/null
 wait "$TRAJ_PID" 2>/dev/null
+TRAJ_PID=""
 tail -3 "$HOME/save_map.log" | sed 's/^/  /'
 echo
 
@@ -227,6 +230,12 @@ echo "  stopped"
 echo
 
 if [ -s "$MAT" ]; then
+    # Keep this run's mat_out beside the map. mat_out.txt is transient --
+    # every replay overwrites it -- and colorize.py levels its output by the
+    # gravity vector logged in it. Without this copy, running colorize after
+    # any other replay silently levels with the wrong run's gravity (the
+    # exact trap behind the retracted -1.33% scale note).
+    cp "$MAT" "${PCD%.pcd}_mat.txt"
     echo "----- extrinsic analysis -----"
     python3 "$DIAG/analyze_ext.py" "$MAT"
     echo

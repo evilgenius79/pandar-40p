@@ -26,7 +26,9 @@ The bag remains the original record; everything here is a derivative.
 Do not delete a bag that matters legally.
 """
 import argparse
+import glob
 import os
+import sqlite3
 import sys
 
 import numpy as np
@@ -37,6 +39,31 @@ from sensor_msgs.msg import CompressedImage
 
 TOPICS = {"A": "/camera_a/image_raw/compressed",
           "B": "/camera_b/image_raw/compressed"}
+
+
+def bag_fps(bag, topic):
+    """Measured mean frame rate of a topic, from the bag's own timestamps.
+
+    The .avi must be encoded at the TRUE rate or player time drifts from
+    bag elapsed time -- a hardcoded 14.0 against a real ~15 puts "0:45 in
+    the video" ~3 s away from elapsed 45 s, which matters when the frames
+    are evidence. Falls back to 14.0 only if the bag cannot be read.
+    """
+    try:
+        db = glob.glob(os.path.join(bag, "*.db3"))[0]
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        row = con.execute("SELECT id FROM topics WHERE name=?",
+                          (topic,)).fetchone()
+        if row is None:
+            return None
+        n, t0, t1 = con.execute(
+            "SELECT COUNT(*), MIN(timestamp), MAX(timestamp) "
+            "FROM messages WHERE topic_id=?", (row[0],)).fetchone()
+        if not n or n < 2 or t1 <= t0:
+            return None
+        return (n - 1) / ((t1 - t0) * 1e-9)
+    except (OSError, IndexError, sqlite3.Error):
+        return None
 
 
 def frames(bag, topic):
@@ -77,6 +104,7 @@ def main():
             continue
         topic = TOPICS[cam]
         if a.mode == "video":
+            fps = bag_fps(bag, topic) or 14.0
             vw = None
             n = 0
             for el, t, data in frames(bag, topic):
@@ -88,12 +116,13 @@ def main():
                     h, w = img.shape[:2]
                     vw = cv2.VideoWriter(f"{out}/cam{cam}.avi",
                                          cv2.VideoWriter_fourcc(*"MJPG"),
-                                         14.0, (w, h))
+                                         fps, (w, h))
                 vw.write(img)
                 n += 1
             if vw:
                 vw.release()
-            print(f"cam{cam}: {n} frames -> {out}/cam{cam}.avi")
+            print(f"cam{cam}: {n} frames @ {fps:.2f} fps "
+                  f"-> {out}/cam{cam}.avi")
         elif a.mode == "stills":
             nxt = 0.0
             n = 0

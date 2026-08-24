@@ -120,6 +120,12 @@ def main():
                     help="keep camera_init orientation (default: gravity-level "
                          "the output like floorplan.py, so viewers show the "
                          "floor down instead of the rig's 45-degree tilt)")
+    ap.add_argument("--mat", default=None,
+                    help="mat_out.txt to take the gravity vector from. Default "
+                         "prefers <map>_mat.txt (the copy run_test.sh saves "
+                         "beside the map), falling back to the TRANSIENT "
+                         "~/ros2_ws/.../Log/mat_out.txt, which every replay "
+                         "overwrites -- wrong-run gravity levels the map wrong")
     a = ap.parse_args()
     out = a.out or os.path.splitext(a.map_pcd)[0] + "_color.ply"
 
@@ -217,10 +223,22 @@ def main():
         sys.path.insert(0, f"{REPO}/scripts/diagnostics")
         try:
             from floorplan import gravity_from_log, rotation_bringing_to_down
-            g = gravity_from_log(os.path.expanduser(
-                "~/ros2_ws/src/FAST_LIO/Log/mat_out.txt"))
+            sidecar = os.path.splitext(a.map_pcd)[0] + "_mat.txt"
+            if a.mat:
+                mat = a.mat
+            elif os.path.exists(sidecar):
+                mat = sidecar
+            else:
+                mat = os.path.expanduser(
+                    "~/ros2_ws/src/FAST_LIO/Log/mat_out.txt")
+                print(f"WARN: no {os.path.basename(sidecar)} beside the map; "
+                      "using the TRANSIENT Log/mat_out.txt. That file is "
+                      "overwritten by every replay -- only trust this if the "
+                      "last replay was this very bag.")
+            g = gravity_from_log(mat)
             xyz = xyz @ rotation_bringing_to_down(g).T
-            print("gravity-levelled output (--no-level to keep camera_init)")
+            print(f"gravity-levelled output using {mat} "
+                  "(--no-level to keep camera_init)")
         except Exception as exc:                       # noqa: BLE001
             print(f"levelling skipped ({exc}); output stays in camera_init")
 

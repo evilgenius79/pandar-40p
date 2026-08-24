@@ -75,7 +75,10 @@ for cam,dev,half in (("A","/dev/video2","L"),("B","/dev/video4","R")):
         "--stream-mmap=4","--stream-count=6","--stream-to=-"],
         capture_output=True,timeout=20).stdout
     e=raw.rfind(b"\xff\xd9"); s=raw.rfind(b"\xff\xd8",0,e)
-    img=cv2.imdecode(np.frombuffer(raw[s:e+2],np.uint8),cv2.IMREAD_COLOR)
+    img=None if e<0 or s<0 else cv2.imdecode(np.frombuffer(raw[s:e+2],np.uint8),cv2.IMREAD_COLOR)
+    if img is None:
+        print(f"  cam {cam}: could not grab a frame (device busy? rig already launched?)")
+        continue
     w=img.shape[1]//2
     keep=img[:,:w] if half=="L" else img[:,w:]
     m=keep.mean()

@@ -15,8 +15,10 @@ right axes no matter how the board is held.
 
 Reads the frames and manifest written by calib_capture.py, redetects the
 corners (from the saved grayscale, so the solve is reproducible from disk),
-and calibrates. Writes <dir>/intrinsics.yaml plus a copy under the repo's
-ros2/config/ if run inside the repo.
+and calibrates. Writes <dir>/intrinsics.yaml ONLY -- adopting a solve into
+ros2/config/cameras/ is a deliberate manual copy + commit. Compare fx/cx/
+rms against what you adopt: the 2026-08-09 stale-B incident put an old
+RMS-3.97 solve in the repo while the real RMS-0.74 one sat here unadopted.
 
 Model choice: these ~108-degree lenses sit near the edge of what the
 standard (pinhole + radial) model handles. The default run uses the

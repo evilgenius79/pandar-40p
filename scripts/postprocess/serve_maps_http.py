@@ -18,6 +18,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 class RangeHandler(SimpleHTTPRequestHandler):
     def send_head(self):
+        # Clear per-request state up front. A handler instance serves many
+        # requests on one keep-alive connection, and a HEAD range request
+        # sets _range_remaining without copyfile() ever consuming it -- the
+        # stale value would then truncate the next GET on the connection.
+        self._range_remaining = None
         path = self.translate_path(self.path)
         if os.path.isdir(path):
             return super().send_head()

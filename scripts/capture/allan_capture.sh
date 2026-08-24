@@ -22,8 +22,13 @@
 set -uo pipefail
 
 SESSION="avar"
-BRIDGE="$HOME/Desktop/imu_bridge_node/imu_bridge_node.py"
-PORT="/dev/ttyACM0"
+# Repo path, not the Desktop copy -- and 'auto' resolves the XIAO by USB
+# identity. This script predated the LG290P and still said /dev/ttyACM0,
+# which the GNSS module can claim when both are plugged in; the bridge
+# would then parse NMEA as IMU packets and publish nothing. Found in the
+# 2026-08-23 full review.
+BRIDGE="$HOME/pandar-40p/ros2/imu_bridge_node/imu_bridge_node.py"
+PORT="auto"
 STAMP_FILE="$HOME/.allan_capture_bag"
 
 case "${1:-start}" in
@@ -75,7 +80,8 @@ if tmux has-session -t "$SESSION" 2>/dev/null; then
     echo "a capture is already running -- '$(basename "$0") status' to inspect"
     exit 1
 fi
-[ -e "$PORT" ] || { echo "$PORT missing -- is the XIAO plugged in?"; exit 1; }
+ls /dev/serial/by-id/ 2>/dev/null | grep -q "Espressif_USB_JTAG" \
+    || { echo "no XIAO on USB (by-id shows no Espressif_USB_JTAG)"; exit 1; }
 [ -f "$BRIDGE" ] || { echo "bridge script not found at $BRIDGE"; exit 1; }
 
 BAG="$HOME/bags/allan_$(date +%Y%m%d_%H%M%S)"

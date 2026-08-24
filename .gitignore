@@ -16,3 +16,4 @@ __pycache__/
 incors.conf
 **/incors.conf
 *.secret
+imgui.ini
